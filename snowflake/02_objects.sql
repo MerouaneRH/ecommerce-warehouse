@@ -1,6 +1,7 @@
 -- Warehouse, database, schemas and grants of the e-commerce warehouse. Run after 01_roles.sql.
 -- Run: snow sql -c ecom --role SYSADMIN -f snowflake/02_objects.sql
 -- Running it again changes nothing.
+-- noqa: disable=LT02
 use role SYSADMIN;
 
 -- STANDARD is explicit: without it, this account creates an ADAPTIVE warehouse, billed per query.

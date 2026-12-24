@@ -4,7 +4,7 @@
 use role USERADMIN;
 
 create role if not exists ECOM_LOADER comment = 'E-commerce: writes the RAW layer';
-create role if not exists ECOM_TRANSFORMER comment = 'E-commerce: reads RAW, builds the dbt schemas';
+create role if not exists ECOM_TRANSFORMER comment = 'E-commerce: reads RAW, builds dbt schemas';
 
 grant role ECOM_LOADER to role SYSADMIN;
 grant role ECOM_TRANSFORMER to role SYSADMIN;
