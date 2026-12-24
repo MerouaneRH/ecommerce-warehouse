@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: olist
+    schema: raw
+    description: >
+      Olist orders (CC BY-NC-SA 4.0), replayed month by month by src/ingestion.
+      _batch is the month of the batch, or 'reference'. _loaded_at is the time of the load.
+    tables:
+      - name: orders
+        description: One row per order and per month in which the order changed.
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: customers
+        description: One row per order. The person is customer_unique_id, not customer_id.
+      - name: products
+      - name: sellers
+      - name: geolocation
+        description: Several points per zip code, with many exact duplicates.
+      - name: category_translation

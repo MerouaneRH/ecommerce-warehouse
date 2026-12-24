@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per day, from September 2016 to December 2018.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+      - name: iso_weekday
+        description: 1 is Monday, 7 is Sunday.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5, 6, 7], quote: false}
+
+  - name: dim_customers
+    description: One row per person and address period (SCD2). Dates come from the orders.
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: latitude
+        description: Middle of the zip code. Empty when the source does not know this zip code.
+
+  - name: dim_products
+    description: One row per product.
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name
+        description: In English, in Portuguese when there is no translation, else 'unknown'.
+        data_tests: [not_null]
+
+  - name: dim_sellers
+    description: One row per seller.
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: fct_orders
+    description: One row per order, updated when the order changes or is reviewed.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        description: Version of the customer that was valid at the time of the purchase.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_customers'), field: customer_key}
+      - name: purchase_date
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+      - name: is_sale
+        description: False for the statuses canceled and unavailable.
+        data_tests: [not_null]
+      - name: is_late
+        description: Delivered after the promised day. Empty when the order is not delivered.
+      - name: has_inconsistent_dates
+        description: Shipped before the purchase, or delivered before the shipping, in the source.
+
+  - name: fct_order_items
+    description: One row per item sold.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_orders'), field: order_id}
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_products'), field: product_id}
+      - name: seller_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_sellers'), field: seller_id}
+
+  - name: fct_payments
+    description: One row per payment.
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_orders'), field: order_id}
+
+  - name: mart_monthly_sales
+    description: Sales by month of purchase, without cancelled and unavailable orders.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: mart_delivery_by_state
+    description: Delivery time, late orders and review score by state of the customer.
+    columns:
+      - name: state_code
+        data_tests: [unique, not_null]
+
+  - name: mart_seller_performance
+    description: Sales, late orders and review score by seller.
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: an_order_is_late_from_the_day_after_the_promise
+    model: fct_orders
+    overrides:
+      macros: {is_incremental: false}
+    given:
+      - input: ref('int_orders_latest')
+        rows:
+          - {order_id: same_day, customer_id: c1, order_status: delivered, purchased_at: "2017-01-02 10:00:00", delivered_at: "2017-01-10 23:59:00", estimated_delivery_date: "2017-01-10", loaded_at: "2026-01-01 00:00:00"}
+          - {order_id: next_day, customer_id: c2, order_status: delivered, purchased_at: "2017-01-02 10:00:00", delivered_at: "2017-01-11 00:01:00", estimated_delivery_date: "2017-01-10", loaded_at: "2026-01-01 00:00:00"}
+          - {order_id: on_its_way, customer_id: c3, order_status: shipped, purchased_at: "2017-01-02 10:00:00", delivered_at: null, estimated_delivery_date: "2017-01-10", loaded_at: "2026-01-01 00:00:00"}
+          - {order_id: cancelled, customer_id: c4, order_status: canceled, purchased_at: "2017-01-02 10:00:00", delivered_at: null, estimated_delivery_date: "2017-01-10", loaded_at: "2026-01-01 00:00:00"}
+      - input: ref('stg_olist__customers')
+        rows:
+          - {customer_id: c1, customer_unique_id: u}
+          - {customer_id: c2, customer_unique_id: u}
+          - {customer_id: c3, customer_unique_id: u}
+          - {customer_id: c4, customer_unique_id: u}
+      - input: ref('dim_customers')
+        rows:
+          - {customer_key: u-1, customer_unique_id: u, valid_from: "2017-01-02 10:00:00", valid_to: null}
+      - input: ref('stg_olist__order_items')
+        rows: []
+      - input: ref('stg_olist__order_payments')
+        rows: []
+      - input: ref('int_reviews_latest')
+        rows: []
+    expect:
+      rows:
+        - {order_id: same_day, is_late: false, is_sale: true, days_to_deliver: 8}
+        - {order_id: next_day, is_late: true, is_sale: true, days_to_deliver: 9}
+        - {order_id: on_its_way, is_late: null, is_sale: true, days_to_deliver: null}
+        - {order_id: cancelled, is_late: null, is_sale: false, days_to_deliver: null}
+
+  - name: an_order_keeps_the_address_it_was_bought_with
+    model: fct_orders
+    overrides:
+      macros: {is_incremental: false}
+    given:
+      - input: ref('int_orders_latest')
+        rows:
+          - {order_id: before, customer_id: c1, order_status: created, purchased_at: "2017-01-02 10:00:00", loaded_at: "2026-01-01 00:00:00"}
+          - {order_id: moved, customer_id: c2, order_status: created, purchased_at: "2017-05-02 10:00:00", loaded_at: "2026-01-01 00:00:00"}
+      - input: ref('stg_olist__customers')
+        rows:
+          - {customer_id: c1, customer_unique_id: u}
+          - {customer_id: c2, customer_unique_id: u}
+      - input: ref('dim_customers')
+        rows:
+          - {customer_key: u-1, customer_unique_id: u, valid_from: "2017-01-02 10:00:00", valid_to: "2017-05-02 10:00:00"}
+          - {customer_key: u-2, customer_unique_id: u, valid_from: "2017-05-02 10:00:00", valid_to: null}
+      - input: ref('stg_olist__order_items')
+        rows: []
+      - input: ref('stg_olist__order_payments')
+        rows: []
+      - input: ref('int_reviews_latest')
+        rows: []
+    expect:
+      rows:
+        - {order_id: before, customer_key: u-1}
+        - {order_id: moved, customer_key: u-2}

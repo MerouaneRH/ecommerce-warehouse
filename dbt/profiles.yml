@@ -1,0 +1,20 @@
+# No secret here: the Snowflake settings come from environment variables.
+ecommerce:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'target/local.duckdb') }}"
+      schema: staging
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: ECOM_TRANSFORMER_SVC
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      private_key_passphrase: "{{ env_var('DBT_ENV_SECRET_SNOWFLAKE_KEY_PASSPHRASE') }}"
+      role: ECOM_TRANSFORMER
+      warehouse: ECOM_WH
+      database: ECOMMERCE_DW
+      schema: STAGING
+      threads: 4

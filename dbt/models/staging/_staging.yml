@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: stg_olist__orders
+    description: One row per order and per batch in which it changed.
+    columns:
+      - name: order_version_key
+        data_tests: [unique, not_null]
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [created, approved, processing, invoiced, shipped, delivered, canceled, unavailable]
+      - name: purchased_at
+        data_tests: [not_null]
+      - name: estimated_delivery_date
+        data_tests: [not_null]
+  - name: stg_olist__order_items
+    description: One row per item of an order.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: item_amount
+        data_tests: [not_null]
+      - name: freight_amount
+        data_tests: [not_null]
+  - name: stg_olist__order_payments
+    description: One row per payment. An order can be paid in several ways.
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [credit_card, boleto, voucher, debit_card, not_defined]}
+  - name: stg_olist__order_reviews
+    description: One row per review and order. The text of the review is never loaded.
+    columns:
+      - name: review_key
+        data_tests: [unique, not_null]
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5], quote: false}
+  - name: stg_olist__customers
+    description: One row per order, with the address given for this order.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+  - name: stg_olist__products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+  - name: stg_olist__sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+  - name: stg_olist__geolocation
+    description: Distinct points in Brazil, several per zip code.
+    columns:
+      - name: zip_code
+        data_tests: [not_null]
+  - name: stg_olist__category_translation
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]
