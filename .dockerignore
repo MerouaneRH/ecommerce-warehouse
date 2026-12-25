@@ -1,0 +1,10 @@
+# Only the code goes into the image: no data, no key, no local build.
+*
+!pyproject.toml
+!uv.lock
+!src
+!dbt
+!dags
+dbt/target
+dbt/logs
+**/__pycache__

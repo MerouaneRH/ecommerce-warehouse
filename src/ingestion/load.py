@@ -3,6 +3,9 @@
 The rows of the batch are deleted, then copied again, in one transaction: a failure in the middle
 leaves the former rows in place. Do not load the same batch twice at the same time: the DAG runs
 one batch after the other.
+
+The months must come in order, without a gap: the customer versions of dbt depend on it. The first
+month can be any month, and a month that is already there can be loaded again.
 """
 
 from pathlib import Path
@@ -10,7 +13,7 @@ from pathlib import Path
 import duckdb
 
 from ingestion.replay import landing_file
-from ingestion.tables import Table, check_batch, tables_of
+from ingestion.tables import REFERENCE, Table, check_batch, next_month, tables_of
 
 STAGE = "RAW.LANDING"
 SNOWFLAKE_TYPES = {"timestamp": "timestamp_ntz"}  # the other types have the same name
@@ -21,7 +24,7 @@ LOAD_LOG = (
 
 
 class RejectedLoadError(RuntimeError):
-    """A file is missing, or Snowflake did not load every row."""
+    """A file or a month is missing, or Snowflake did not load every row."""
 
 
 def _row_count(path: Path) -> int:
@@ -40,6 +43,15 @@ def _create_table(cursor, table: Table) -> None:
         f"create table if not exists RAW.{table.name} "
         f"(_batch varchar not null, {columns}, _loaded_at timestamp_ltz not null)"
     )
+
+
+def _check_order(cursor, batch: str) -> None:
+    cursor.execute("select distinct batch from RAW.LOAD_LOG where batch != %s", [REFERENCE])
+    loaded = {row[0] for row in cursor.fetchall()}
+    if loaded and batch not in loaded and batch != next_month(max(loaded)):
+        raise RejectedLoadError(
+            f"{batch} cannot be loaded: the next month is {next_month(max(loaded))}"
+        )
 
 
 def _upload(cursor, path: Path, batch: str) -> None:
@@ -77,6 +89,8 @@ def load(connection, batch: str, landing: Path) -> dict[str, int]:
     cursor = connection.cursor()
     # Creating a table or uploading a file ends a transaction: both come first.
     cursor.execute(LOAD_LOG)
+    if batch != REFERENCE:
+        _check_order(cursor, batch)
     for table in tables:
         _create_table(cursor, table)
         _upload(cursor, landing_file(landing, batch, table), batch)

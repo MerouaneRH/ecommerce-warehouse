@@ -143,5 +143,10 @@ def check_batch(batch: str) -> None:
         )
 
 
+def next_month(month: str) -> str:
+    year, number = map(int, month.split("-"))
+    return f"{year + number // 12}-{number % 12 + 1:02d}"
+
+
 def tables_of(batch: str) -> list[Table]:
     return [table for table in TABLES if (table.arrives_on is None) == (batch == REFERENCE)]
