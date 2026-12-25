@@ -1,0 +1,43 @@
+name: airflow
+
+# Build the image and load the DAGs, only when something that goes into the image changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &image-files
+      - "dags/**"
+      - "docker/**"
+      - "src/**"
+      - "dbt/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/airflow.yml"
+  push:
+    branches: [main]
+    paths: *image-files
+
+permissions:
+  contents: read
+
+jobs:
+  dags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f docker/airflow.Dockerfile -t ecommerce-airflow .
+      - name: The two DAGs load without error
+        run: |
+          docker run --rm -e FIRST_MONTH=2016-09 -e LAST_MONTH=2018-10 \
+            -e AIRFLOW__CORE__LOAD_EXAMPLES=false --entrypoint bash ecommerce-airflow -c '
+              set -e
+              airflow db migrate > /dev/null 2>&1
+              airflow dags reserialize > /dev/null 2>&1
+              airflow dags list-import-errors
+              test "$(airflow dags list -o plain 2> /dev/null | grep -c "^ecommerce_")" = 2'
+      - name: dbt runs in its own environment
+        run: |
+          docker run --rm --entrypoint bash ecommerce-airflow -c \
+            'cd /opt/project/dbt && ../.venv/bin/dbt parse --profiles-dir . --target local'

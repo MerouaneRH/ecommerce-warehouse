@@ -10,10 +10,11 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest", "ruff", "sqlfluff"]
+dashboard = ["streamlit>=1.50"]
 dbt = ["dbt-core>=1.12,<1.13", "dbt-duckdb>=1.12,<1.13", "dbt-snowflake>=1.12,<1.13"]
 
 [tool.uv]
-default-groups = ["dev", "dbt"]
+default-groups = ["dev", "dbt", "dashboard"]
 
 [build-system]
 requires = ["hatchling==1.33.0"]

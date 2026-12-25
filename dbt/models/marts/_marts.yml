@@ -100,6 +100,12 @@ models:
       - name: state_code
         data_tests: [unique, not_null]
 
+  - name: mart_score_by_delay
+    description: Review score of the delivered orders, by days early or late.
+    columns:
+      - name: delay_rank
+        data_tests: [unique, not_null]
+
   - name: mart_seller_performance
     description: Sales, late orders and review score by seller.
     columns:

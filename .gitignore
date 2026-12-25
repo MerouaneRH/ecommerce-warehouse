@@ -2,7 +2,8 @@
 data/
 *.parquet
 *.csv
-!dbt/seeds/*.csv
+# Totals only, no row per order or per customer
+!dashboard/exports/*.csv
 *.json
 *.gz
 *.xls
