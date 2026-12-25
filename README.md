@@ -47,6 +47,8 @@ is sent twice, first without its delivery date. This is a **simulation**, but th
 | `dim_products`, `dim_sellers`, `dim_date` | product, seller, day |
 | `mart_monthly_sales`, `mart_delivery_by_state`, `mart_score_by_delay`, `mart_seller_performance` | month, state, delay, seller |
 
+![Snowflake: the eleven tables of the MARTS schema with their row counts](docs/images/snowflake.png)
+
 After the 26 months, Snowflake gives back the totals of the source files to the cent: 112,650 items,
 R$ 13,591,643.70 of products, R$ 2,251,909.54 of freight, R$ 16,008,872.12 of payments.
 
