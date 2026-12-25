@@ -81,7 +81,7 @@ you want, in order:
 
 ```bash
 curl -L -o olist.zip https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce
-unzip olist.zip -d data/olist
+mkdir -p data && unzip olist.zip -d data/olist
 uv run python -m ingestion replay reference 2016-09 2016-10
 uv run python -m ingestion load-local reference 2016-09 2016-10
 (cd dbt && uv run dbt build --profiles-dir .)
