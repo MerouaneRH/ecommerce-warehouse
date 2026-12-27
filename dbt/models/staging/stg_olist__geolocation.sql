@@ -1,5 +1,5 @@
 -- A table, not a view: with a view, Snowflake removed the "distinct" when it computed the median of
--- int_zip_codes, and counted the duplicates. Points moved by up to 17 km.
+-- int_zip_codes, and counted the duplicates: 292 zip codes moved by more than one kilometre.
 {{ config(materialized='table') }}
 
 -- Exact duplicates (about one row in four) and points outside Brazil are removed.
